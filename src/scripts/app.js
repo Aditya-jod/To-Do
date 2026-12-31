@@ -19,8 +19,53 @@
 
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
-  function getShortDate() {
-    return new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  function getShortDate(date = new Date()) {
+    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  }
+
+  function getDateKey(date = new Date()) {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }
+
+  function getTomorrowDateKey() {
+    const tomorrow = new Date();
+    tomorrow.setHours(12, 0, 0, 0);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    return getDateKey(tomorrow);
+  }
+
+  function getDateFromKey(dateKey) {
+    const [year, month, day] = dateKey.split('-').map(Number);
+    return new Date(year, month - 1, day, 12, 0, 0, 0);
+  }
+
+  function getTaskUrgency(task) {
+    if (task.done || !task.scheduledDate) return '';
+
+    const todayKey = getDateKey();
+    const today = getDateFromKey(todayKey);
+    const scheduled = getDateFromKey(task.scheduledDate);
+
+    if (task.scheduledDate > todayKey) return '';
+
+    if (task.scheduledDate < todayKey) {
+      const daysLate = Math.max(1, Math.round((today - scheduled) / 86400000));
+      if (daysLate >= 3) return 'overdue-high';
+      if (daysLate >= 2) return 'overdue-medium';
+      return 'overdue-mild';
+    }
+
+    const hour = new Date().getHours();
+    if (hour >= 21) return 'overdue-late';
+    if (hour >= 18) return 'overdue-evening';
+    return '';
+  }
+
+  function isVisibleToday(task) {
+    return !task.scheduledDate || task.scheduledDate <= getDateKey();
   }
 
   function isQ1Timeframe(tf) {
@@ -34,11 +79,12 @@
       quoteIndex: 0,
       lifetimeConquered: 0,
       scratchpad: '',
+      categories: ['Project', 'Learning', 'Startup', 'Personal'],
       tasks: [
-        { id: uid(), title: 'task example 4', category: 'Project', date: today, done: false },
-        { id: uid(), title: 'task example 3', category: 'Learning', date: today, done: false },
-        { id: uid(), title: 'task example 2', category: 'Startup', date: today, done: false },
-        { id: uid(), title: 'task example', category: 'Personal', date: today, done: false }
+        { id: uid(), title: 'task example 4', category: 'Project', date: today, scheduledDate: getDateKey(), done: false },
+        { id: uid(), title: 'task example 3', category: 'Learning', date: today, scheduledDate: getDateKey(), done: false },
+        { id: uid(), title: 'task example 2', category: 'Startup', date: today, scheduledDate: getDateKey(), done: false },
+        { id: uid(), title: 'task example', category: 'Personal', date: today, scheduledDate: getDateKey(), done: false }
       ],
       longTerm: [
         { id: uid(), title: 'task long term 3', category: 'Project', timeframe: 'Q1 2027', done: false },
@@ -65,7 +111,18 @@
       if (!raw) return defaultState();
       const parsed = JSON.parse(raw);
       if (!parsed || typeof parsed !== 'object') return defaultState();
-      return Object.assign(defaultState(), parsed);
+      const defaults = defaultState();
+      const normalized = Object.assign(defaults, parsed);
+      normalized.categories = Array.isArray(parsed.categories) && parsed.categories.length
+        ? parsed.categories
+        : defaults.categories;
+      normalized.tasks = (parsed.tasks || defaults.tasks).map(task => ({
+        ...task,
+        scheduledDate: task.scheduledDate || getDateKey()
+      }));
+      normalized.longTerm = parsed.longTerm || defaults.longTerm;
+      normalized.habits = parsed.habits || defaults.habits;
+      return normalized;
     } catch {
       return defaultState();
     }
@@ -77,6 +134,19 @@
     } catch {
       /* ignore quota errors */
     }
+  }
+
+  function normalizeCategoryName(name) {
+    return name.trim().replace(/\s+/g, ' ');
+  }
+
+  function categoryKey(name) {
+    return name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'custom';
+  }
+
+  function getCategoryClass(category) {
+    const builtIn = ['Project', 'Learning', 'Startup', 'Personal'];
+    return builtIn.includes(category) ? category : 'Custom';
   }
 
   function cloneSnap() {
@@ -211,8 +281,9 @@
     state.tasks.unshift({
       id: uid(),
       title,
-      category: document.getElementById('todayCategory').value,
+      category: document.getElementById('todayCategoryButton').dataset.value,
       date: getShortDate(),
+      scheduledDate: getDateKey(),
       done: false
     });
     input.value = '';
@@ -232,9 +303,19 @@
     const list = document.getElementById('todayList');
     list.innerHTML = '';
 
-    let items = state.tasks;
+    const todayKey = getDateKey();
+    let items = state.tasks.filter(task => {
+      if (!task.scheduledDate) return true;
+      return task.scheduledDate <= todayKey || task.scheduledDate === getTomorrowDateKey();
+    });
     if (todayFilter === 'pending') items = items.filter(task => !task.done);
     if (todayFilter === 'completed') items = items.filter(task => task.done);
+
+    const dueTodayItems = items.filter(task => !task.scheduledDate || task.scheduledDate <= todayKey);
+    const tomorrowItems = items.filter(task => task.scheduledDate === getTomorrowDateKey());
+    items = todayFilter === 'completed'
+      ? dueTodayItems
+      : [...dueTodayItems, ...tomorrowItems];
 
     if (!items.length) {
       const empty = document.createElement('li');
@@ -250,8 +331,12 @@
 
     items.forEach(task => {
       const li = document.createElement('li');
-      li.className = `task-item${task.done ? ' completed' : ''}`;
+      const urgencyClass = getTaskUrgency(task);
+      li.className = `task-item${task.done ? ' completed' : ''}${urgencyClass ? ` ${urgencyClass}` : ''}`;
       li.dataset.cat = task.category;
+      if (task.scheduledDate === getTomorrowDateKey()) {
+        li.classList.add('deferred-task');
+      }
 
       const checkbox = document.createElement('button');
       checkbox.type = 'button';
@@ -280,7 +365,10 @@
 
       const meta = document.createElement('div');
       meta.className = 'task-meta';
-      meta.innerHTML = `<span class="cat-pill ${task.category}">${task.category}</span><span class="task-date">${task.date}</span>`;
+      const scheduleLabel = task.scheduledDate === getTomorrowDateKey()
+        ? 'Tomorrow'
+        : task.date;
+      meta.innerHTML = `<span class="cat-pill ${getCategoryClass(task.category)}">${task.category}</span><span class="task-date">${scheduleLabel}</span>`;
       body.append(title, meta);
 
       const actions = document.createElement('div');
@@ -330,11 +418,310 @@
         showToast('Task deleted', () => restoreSnap(snapshot));
       });
 
-      actions.append(editButton, moveButton, deleteButton);
+      if (task.scheduledDate === getTomorrowDateKey()) {
+        const todayButton = document.createElement('button');
+        todayButton.type = 'button';
+        todayButton.className = 'move-btn deferred-today-btn';
+        todayButton.textContent = '→ Today';
+        todayButton.addEventListener('click', () => {
+          task.scheduledDate = getDateKey();
+          task.date = getShortDate();
+          saveState();
+          renderAll();
+          showToast('Task moved back to Today');
+        });
+        actions.append(editButton, todayButton, moveButton, deleteButton);
+      } else {
+        actions.append(editButton, moveButton, deleteButton);
+      }
       li.append(checkbox, body, actions);
       list.appendChild(li);
     });
   }
+
+  function setupDropdown(rootId, buttonId, labelId, menuId, getOptions, onSelect) {
+    const root = document.getElementById(rootId);
+    const button = document.getElementById(buttonId);
+    const label = document.getElementById(labelId);
+    const menu = document.getElementById(menuId);
+
+    const render = () => {
+      menu.innerHTML = '';
+      getOptions().forEach(option => {
+        const menuButton = document.createElement('button');
+        menuButton.type = 'button';
+        menuButton.dataset.value = option.value;
+        menuButton.setAttribute('role', 'option');
+        menuButton.textContent = option.label;
+        menuButton.addEventListener('click', event => {
+          event.stopPropagation();
+          if (option.value === '__manage__') {
+            root.classList.remove('open');
+            button.setAttribute('aria-expanded', 'false');
+            openCategoryManager();
+            return;
+          }
+          button.dataset.value = option.value;
+          label.textContent = option.label;
+          root.classList.remove('open');
+          button.setAttribute('aria-expanded', 'false');
+          onSelect(option.value);
+        });
+        menu.appendChild(menuButton);
+      });
+    };
+
+    button.addEventListener('click', event => {
+      event.stopPropagation();
+      document.querySelectorAll('.category-select.open').forEach(openRoot => {
+        if (openRoot !== root) openRoot.classList.remove('open');
+      });
+      const isOpen = root.classList.toggle('open');
+      button.setAttribute('aria-expanded', String(isOpen));
+    });
+
+    document.addEventListener('click', event => {
+      if (!root.contains(event.target)) {
+        root.classList.remove('open');
+        button.setAttribute('aria-expanded', 'false');
+      }
+    });
+
+    render();
+    return { root, button, label, menu, render };
+  }
+
+  const categoryOptions = () => state.categories
+    .map(category => ({ value: category, label: category }))
+    .concat([{ value: '__manage__', label: 'Manage types...' }]);
+
+  const todayCategoryDropdown = setupDropdown(
+    'todayCategorySelect',
+    'todayCategoryButton',
+    'todayCategoryLabel',
+    'todayCategoryMenu',
+    categoryOptions,
+    () => {}
+  );
+
+  const longTermCategoryDropdown = setupDropdown(
+    'ltCategorySelect',
+    'ltCategoryButton',
+    'ltCategoryLabel',
+    'ltCategoryMenu',
+    categoryOptions,
+    () => {}
+  );
+
+  setupDropdown(
+    'ltTimeframeSelect',
+    'ltTimeframeButton',
+    'ltTimeframeLabel',
+    'ltTimeframeMenu',
+    () => ['Q1 2027', 'Feb 2027', 'Mar 2027', 'Later'].map(value => ({ value, label: value })),
+    () => {}
+  );
+
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape') {
+      document.querySelectorAll('.category-select.open').forEach(root => root.classList.remove('open'));
+      closeWrapUp();
+      closeCategoryManager();
+    }
+  });
+
+  const categoryManagerOverlay = document.getElementById('categoryManagerOverlay');
+  const categoryManagerList = document.getElementById('categoryManagerList');
+  const categoryManagerInput = document.getElementById('categoryManagerInput');
+
+  function renderCategoryManager() {
+    categoryManagerList.innerHTML = '';
+
+    state.categories.forEach(category => {
+      const row = document.createElement('div');
+      row.className = 'category-manager-row';
+
+      const name = document.createElement('span');
+      name.className = 'category-manager-name';
+      name.textContent = category;
+
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'category-manager-remove';
+      remove.textContent = 'Delete';
+      remove.setAttribute('aria-label', `Delete ${category} task type`);
+      remove.addEventListener('click', () => {
+        if (state.categories.length <= 1) {
+          showToast('Keep at least one task type');
+          return;
+        }
+
+        const fallback = state.categories.find(item => item !== category);
+        state.tasks.forEach(task => {
+          if (task.category === category) task.category = fallback;
+        });
+        state.longTerm.forEach(task => {
+          if (task.category === category) task.category = fallback;
+        });
+        state.categories = state.categories.filter(item => item !== category);
+
+        if (!state.categories.includes(document.getElementById('todayCategoryButton').dataset.value)) {
+          document.getElementById('todayCategoryButton').dataset.value = fallback;
+          document.getElementById('todayCategoryLabel').textContent = fallback;
+        }
+        if (!state.categories.includes(document.getElementById('ltCategoryButton').dataset.value)) {
+          document.getElementById('ltCategoryButton').dataset.value = fallback;
+          document.getElementById('ltCategoryLabel').textContent = fallback;
+        }
+
+        saveState();
+        todayCategoryDropdown.render();
+        longTermCategoryDropdown.render();
+        renderCategoryManager();
+        renderAll();
+        showToast(`${category} removed`);
+      });
+
+      row.append(name, remove);
+      categoryManagerList.appendChild(row);
+    });
+  }
+
+  function openCategoryManager() {
+    renderCategoryManager();
+    categoryManagerOverlay.classList.add('open');
+    categoryManagerOverlay.setAttribute('aria-hidden', 'false');
+    categoryManagerInput.focus();
+  }
+
+  function closeCategoryManager() {
+    categoryManagerOverlay.classList.remove('open');
+    categoryManagerOverlay.setAttribute('aria-hidden', 'true');
+  }
+
+  document.getElementById('categoryManagerClose').addEventListener('click', closeCategoryManager);
+  categoryManagerOverlay.addEventListener('click', event => {
+    if (event.target === categoryManagerOverlay) closeCategoryManager();
+  });
+
+  document.getElementById('categoryManagerAddForm').addEventListener('submit', event => {
+    event.preventDefault();
+    const name = normalizeCategoryName(categoryManagerInput.value);
+    if (!name) return;
+
+    const alreadyExists = state.categories.some(category => category.toLowerCase() === name.toLowerCase());
+    if (alreadyExists) {
+      showToast('That task type already exists');
+      return;
+    }
+
+    state.categories.push(name);
+    categoryManagerInput.value = '';
+    saveState();
+    todayCategoryDropdown.render();
+    longTermCategoryDropdown.render();
+    renderCategoryManager();
+  });
+
+  function renderWrapUpList() {
+    const list = document.getElementById('wrapUpList');
+    list.innerHTML = '';
+
+    const pendingTasks = state.tasks.filter(task =>
+      !task.done
+      && isVisibleToday(task)
+      && task.scheduledDate === getDateKey()
+    );
+    if (!pendingTasks.length) {
+      const empty = document.createElement('div');
+      empty.className = 'wrap-up-empty';
+      empty.textContent = 'Everything is complete for today.';
+      list.appendChild(empty);
+      return;
+    }
+
+    pendingTasks.forEach(task => {
+      const row = document.createElement('div');
+      row.className = 'wrap-up-row';
+
+      const title = document.createElement('span');
+      title.className = 'wrap-up-task-title';
+      title.textContent = task.title;
+
+      const actions = document.createElement('div');
+      actions.className = 'wrap-up-actions';
+
+      const tomorrowButton = document.createElement('button');
+      tomorrowButton.type = 'button';
+      tomorrowButton.className = 'wrap-up-action';
+      tomorrowButton.textContent = 'Tomorrow';
+      tomorrowButton.addEventListener('click', () => {
+        task.scheduledDate = getTomorrowDateKey();
+        task.date = getShortDate(getDateFromKey(task.scheduledDate));
+        saveState();
+        renderAll();
+        renderWrapUpList();
+        showToast('Task scheduled for tomorrow');
+      });
+
+      const longTermButton = document.createElement('button');
+      longTermButton.type = 'button';
+      longTermButton.className = 'wrap-up-action';
+      longTermButton.textContent = 'Long-Term';
+      longTermButton.addEventListener('click', () => {
+        state.tasks = state.tasks.filter(item => item.id !== task.id);
+        state.longTerm.unshift({
+          id: uid(),
+          title: task.title,
+          category: task.category,
+          timeframe: 'Later',
+          done: false
+        });
+        saveState();
+        renderAll();
+        renderWrapUpList();
+        showToast('Moved to Long-Term Tasks');
+      });
+
+      const dropButton = document.createElement('button');
+      dropButton.type = 'button';
+      dropButton.className = 'wrap-up-action wrap-up-drop';
+      dropButton.textContent = 'Drop';
+      dropButton.addEventListener('click', () => {
+        const snapshot = cloneSnap();
+        state.tasks = state.tasks.filter(item => item.id !== task.id);
+        saveState();
+        renderAll();
+        renderWrapUpList();
+        showToast('Task dropped', () => restoreSnap(snapshot));
+      });
+
+      actions.append(tomorrowButton, longTermButton, dropButton);
+      row.append(title, actions);
+      list.appendChild(row);
+    });
+  }
+
+  const wrapUpOverlay = document.getElementById('wrapUpOverlay');
+
+  function openWrapUp() {
+    renderWrapUpList();
+    wrapUpOverlay.classList.add('open');
+    wrapUpOverlay.setAttribute('aria-hidden', 'false');
+  }
+
+  function closeWrapUp() {
+    wrapUpOverlay.classList.remove('open');
+    wrapUpOverlay.setAttribute('aria-hidden', 'true');
+  }
+
+  document.getElementById('wrapUpBtn').addEventListener('click', openWrapUp);
+  document.getElementById('wrapUpClose').addEventListener('click', closeWrapUp);
+  wrapUpOverlay.addEventListener('click', event => {
+    if (event.target === wrapUpOverlay) closeWrapUp();
+  });
+
+  window.setInterval(() => renderTodayList(), 15 * 60 * 1000);
 
   document.getElementById('deleteCompletedBtn').addEventListener('click', () => {
     if (!state.tasks.some(task => task.done)) return showToast('No completed tasks to delete');
@@ -372,8 +759,8 @@
     state.longTerm.unshift({
       id: uid(),
       title,
-      category: document.getElementById('ltCategory').value,
-      timeframe: document.getElementById('ltTimeframe').value,
+      category: document.getElementById('ltCategoryButton').dataset.value,
+      timeframe: document.getElementById('ltTimeframeButton').dataset.value,
       done: false
     });
     input.value = '';
@@ -437,7 +824,7 @@
 
       const meta = document.createElement('div');
       meta.className = 'task-meta';
-      meta.innerHTML = `<span class="cat-pill ${item.category}">${item.category}</span><span class="task-date">· ${item.timeframe}</span>`;
+      meta.innerHTML = `<span class="cat-pill ${getCategoryClass(item.category)}">${item.category}</span><span class="task-date">· ${item.timeframe}</span>`;
       body.append(title, meta);
 
       const actions = document.createElement('div');
@@ -467,6 +854,7 @@
           title: item.title,
           category: item.category,
           date: getShortDate(),
+          scheduledDate: getDateKey(),
           done: item.done
         });
         saveState();

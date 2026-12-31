@@ -12,4 +12,11 @@
   .workspace { grid-template-columns: 1fr; }
   .greeting { font-size: 24px; }
   .task-actions, .habit-item .del-btn { opacity: 1; }
+  .today-panel-header { align-items: flex-start; }
+  .today-header-actions { width: 100%; justify-content: space-between; }
+  .wrap-up-modal { padding: 16px; }
+  .wrap-up-row { align-items: flex-start; flex-direction: column; }
+  .wrap-up-actions { width: 100%; justify-content: flex-end; }
+  .add-task-card { flex-wrap: wrap; }
+  .add-task-input { min-width: calc(100% - 70px); }
 }

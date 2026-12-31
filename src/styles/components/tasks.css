@@ -54,6 +54,55 @@
 }
 
 .task-item:hover { background: var(--surface-soft); }
+
+.task-item.deferred-task {
+  border-style: dashed;
+  border-left-style: solid;
+  background: var(--surface-soft);
+  opacity: 0.78;
+}
+.task-item.deferred-task .task-title {
+  color: var(--text-secondary);
+}
+.task-item.deferred-task .task-date {
+  color: var(--indigo);
+  font-weight: 700;
+}
+.deferred-today-btn {
+  border: 1px solid rgba(80, 70, 229, 0.18);
+  background: rgba(80, 70, 229, 0.06);
+}
+
+.task-item.overdue-evening {
+  background: rgba(251, 191, 36, 0.10);
+  border-color: #eab308;
+  border-left-color: #eab308;
+}
+.task-item.overdue-late {
+  background: rgba(249, 115, 22, 0.13);
+  border-color: #f97316;
+  border-left-color: #f97316;
+}
+.task-item.overdue-mild {
+  background: rgba(239, 68, 68, 0.10);
+  border-color: #f87171;
+  border-left-color: #ef4444;
+}
+.task-item.overdue-medium {
+  background: rgba(239, 68, 68, 0.17);
+  border-color: #ef4444;
+  border-left-color: #dc2626;
+}
+.task-item.overdue-high {
+  background: rgba(220, 38, 38, 0.22);
+  border-color: #dc2626;
+  border-left-color: #b91c1c;
+}
+.task-item.overdue-mild .task-title,
+.task-item.overdue-medium .task-title,
+.task-item.overdue-high .task-title {
+  color: var(--danger);
+}
 .task-item[data-cat="Project"] { border-left-color: var(--cat-project-bar); }
 .task-item[data-cat="Learning"] { border-left-color: var(--cat-learning-bar); }
 .task-item[data-cat="Startup"] { border-left-color: var(--cat-startup-bar); }
@@ -124,6 +173,8 @@
 .cat-pill.Learning { background: var(--cat-learning-bg); color: var(--cat-learning-text); }
 .cat-pill.Startup { background: var(--cat-startup-bg); color: var(--cat-startup-text); }
 .cat-pill.Personal { background: var(--cat-personal-bg); color: var(--cat-personal-text); }
+.cat-pill.Custom { background: var(--cat-project-bg); color: var(--cat-project-text); }
+[data-theme="dark"] .cat-pill.Custom { background: var(--cat-project-bg); color: var(--cat-project-text); }
 .task-date { font-size: 12px; color: var(--text-muted); }
 
 .task-actions {
