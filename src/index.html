@@ -4,22 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Smart To-Do Dashboard</title>
+    <meta name="theme-color" content="#faf4ee">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <link rel="stylesheet" href="css/style.css">
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    colors: { 'primary': { '500': '#4f46e5', '600': '#4338ca' } }
-                }
-            }
-        }
-    </script>
+    <link rel="stylesheet" href="/styles/main.css">
 </head>
 <body class="text-zinc-800 dark:text-zinc-200 transition-colors duration-500">
 
@@ -32,7 +21,7 @@
                 <p id="current-date" class="text-sm text-zinc-500 dark:text-zinc-400"></p>
             </div>
             <div class="flex items-center gap-4">
-                <div class="relative w-20 h-20 flex-shrink-0">
+                <div class="relative w-20 h-20 shrink-0">
                     <svg class="w-full h-full" viewBox="0 0 100 100">
                         <circle class="text-zinc-200 dark:text-zinc-700" stroke-width="8" stroke="currentColor" fill="transparent" r="45" cx="50" cy="50" />
                         <circle id="progress-circle" class="text-primary-500" stroke-width="8" stroke-linecap="round" stroke="currentColor" fill="transparent" r="45" cx="50" cy="50" style="transition: stroke-dashoffset 0.5s ease; transform: rotate(-90deg); transform-origin: 50% 50%;" />
@@ -77,7 +66,7 @@
                         <!-- Daily routines will be injected here -->
                     </ul>
                     <form id="add-routine-form" class="flex gap-2 items-center">
-                        <input type="text" id="routine-input" placeholder="Add a new daily habit..." class="flex-grow bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-600 rounded-full py-1 px-3 text-sm focus:ring-2 focus:ring-primary-500 focus:outline-none">
+                        <input type="text" id="routine-input" placeholder="Add a new daily habit..." class="grow bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-600 rounded-full py-1 px-3 text-sm focus:ring-2 focus:ring-primary-500 focus:outline-none">
                         <button type="submit" class="bg-zinc-600 text-white font-semibold p-2 rounded-full hover:bg-zinc-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-zinc-500 dark:focus:ring-offset-zinc-900 transition-colors flex items-center justify-center">
                             <i data-lucide="plus" class="w-4 h-4"></i>
                         </button>
@@ -95,7 +84,7 @@
             <main class="lg:col-span-2 space-y-6">
                 <form id="add-task-form" class="card-panel rounded-xl p-4 flex flex-wrap gap-2 items-center">
                     <i data-lucide="plus" class="text-zinc-400 dark:text-zinc-500"></i>
-                    <input type="text" id="task-input" placeholder="Add a new task..." class="flex-grow bg-transparent border-0 focus:ring-0 focus:outline-none placeholder-zinc-500 dark:placeholder-zinc-400" required>
+                    <input type="text" id="task-input" placeholder="Add a new task..." class="grow bg-transparent border-0 focus:ring-0 focus:outline-none placeholder-zinc-500 dark:placeholder-zinc-400" required>
                     <div id="custom-category-dropdown" class="relative">
                         <button type="button" id="category-dropdown-btn" data-value="personal" class="flex items-center justify-between bg-gray-100 dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-full py-1 px-3 focus:ring-2 focus:ring-purple-500 focus:outline-none transition-shadow text-sm">
                             <span id="selected-category-text" class="font-medium">Personal</span>
@@ -151,7 +140,7 @@
         </div>
     </div>
 
-    <script src="js/app.js"></script>
+    <script type="module" src="/scripts/app.js"></script>
 </body>
 </html>
 

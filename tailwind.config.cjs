@@ -2,8 +2,8 @@
 module.exports = {
   darkMode: 'class',
   content: [
-    './index.html',
-    './js/**/*.js'
+    './src/index.html',
+    './src/scripts/**/*.js'
   ],
   theme: {
     extend: {

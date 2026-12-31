@@ -1,5 +1,38 @@
+import {
+    ArrowUp,
+    Award,
+    ChevronDown,
+    ClipboardList,
+    Moon,
+    NotebookPen,
+    PartyPopper,
+    Pencil,
+    Plus,
+    Repeat,
+    Sun,
+    Trash2,
+    createIcons,
+} from 'lucide';
+
+const iconSet = {
+    ArrowUp,
+    Award,
+    ChevronDown,
+    ClipboardList,
+    Moon,
+    NotebookPen,
+    PartyPopper,
+    Pencil,
+    Plus,
+    Repeat,
+    Sun,
+    Trash2,
+};
+
+const refreshIcons = () => createIcons({ icons: iconSet });
+
 document.addEventListener('DOMContentLoaded', () => {
-    lucide.createIcons();
+    refreshIcons();
     
     // --- State Management ---
     let tasks = JSON.parse(localStorage.getItem('smart-todo-tasks')) || [];
@@ -101,22 +134,22 @@ document.addEventListener('DOMContentLoaded', () => {
                 li.dataset.id = task.id;
                 li.style.animationDelay = `${index * 50}ms`;
                 li.innerHTML = `
-                    <input type="checkbox" ${task.completed ? 'checked' : ''} class="custom-checkbox mr-4 flex-shrink-0">
-                    <div class="flex-grow">
+                    <input type="checkbox" ${task.completed ? 'checked' : ''} class="custom-checkbox mr-4 shrink-0">
+                    <div class="grow">
                         <p class="leading-snug">${task.text}</p>
                         <div class="flex items-center mt-1.5 text-xs text-zinc-500 dark:text-zinc-400">
                             <span class="text-xs font-medium mr-2 px-2.5 py-0.5 rounded-full ${categoryStyles.badge}">${capitalizedCategory}</span>
                             <span>${formattedDate}</span>
                         </div>
                     </div>
-                    <div class="task-actions space-x-1 ml-2 flex-shrink-0">
+                    <div class="task-actions space-x-1 ml-2 shrink-0">
                         <button class="edit-btn p-2 text-zinc-400 hover:text-yellow-500 rounded-full transition-colors"><i data-lucide="pencil" class="w-4 h-4"></i></button>
                         <button class="delete-btn p-2 text-zinc-400 hover:text-red-500 rounded-full transition-colors"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
                     </div>`;
                 taskList.appendChild(li);
             });
         }
-        lucide.createIcons();
+        refreshIcons();
         updateStats();
     };
 
@@ -129,9 +162,9 @@ document.addEventListener('DOMContentLoaded', () => {
             li.dataset.text = routineText;
             li.style.animationDelay = `${index * 50}ms`;
             li.innerHTML = `
-                <input type="checkbox" ${isCompleted ? 'checked' : ''} class="custom-checkbox mr-3 flex-shrink-0">
-                <span class="leading-snug text-sm flex-grow">${routineText}</span>
-                <div class="routine-actions space-x-1 ml-2 flex-shrink-0">
+                <input type="checkbox" ${isCompleted ? 'checked' : ''} class="custom-checkbox mr-3 shrink-0">
+                <span class="leading-snug text-sm grow">${routineText}</span>
+                <div class="routine-actions space-x-1 ml-2 shrink-0">
                     <button class="delete-routine-btn p-1 text-zinc-400 hover:text-red-500 rounded-full transition-colors">
                         <i data-lucide="trash-2" class="w-4 h-4"></i>
                     </button>
@@ -139,7 +172,7 @@ document.addEventListener('DOMContentLoaded', () => {
             `;
             routineList.appendChild(li);
         });
-        lucide.createIcons();
+        refreshIcons();
     };
 
     const updateStats = () => {
@@ -267,7 +300,6 @@ document.addEventListener('DOMContentLoaded', () => {
         } else {
             routineStatus.completed.push(text);
             points++;
-            updateStreak();
             showPointAnimation(checkboxEl);
             saveRewards();
         }
@@ -318,7 +350,7 @@ document.addEventListener('DOMContentLoaded', () => {
     routineList.addEventListener('click', (e) => {
         const li = e.target.closest('li.routine-item');
         if (!li) return;
-        const text = li.dataset.text;
+        const { text } = li.dataset;
 
         if (e.target.type === 'checkbox') {
             toggleRoutineComplete(text, e.target);
