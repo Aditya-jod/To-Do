@@ -1,0 +1,94 @@
+.reset-icon-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background var(--transition), color var(--transition);
+}
+.reset-icon-btn:hover { background: var(--hover); color: var(--text-heading); }
+.reset-icon-btn.spin svg { animation: spinOnce 420ms ease; }
+
+@keyframes spinOnce {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.habit-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.habit-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 12px;
+  border-radius: var(--radius-item);
+  background: var(--surface-soft);
+  border: 1px solid var(--surface-soft-border);
+  transition: background var(--transition), border-color var(--transition);
+}
+
+.habit-label {
+  flex: 1;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--text-primary);
+  cursor: text;
+  min-width: 0;
+  word-break: break-word;
+}
+.habit-item.done .habit-label { text-decoration: line-through; color: var(--text-placeholder); }
+.habit-item .del-btn { opacity: 0; }
+.habit-item:hover .del-btn, .habit-item:focus-within .del-btn { opacity: 1; }
+
+.habit-add-form { margin-top: 14px; display: flex; align-items: center; gap: 8px; }
+
+.circle-add-charcoal {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--btn-charcoal);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background var(--transition), transform var(--transition);
+}
+.circle-add-charcoal:hover { background: var(--btn-charcoal-hover); }
+.circle-add-charcoal:active { transform: scale(0.95); }
+
+.scratch-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 12px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--border-subtle);
+  color: var(--text-heading);
+}
+
+.scratch-textarea {
+  width: 100%;
+  min-height: 320px;
+  border: none;
+  background: transparent;
+  resize: vertical;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--text-primary);
+  outline: none;
+}
+.scratch-textarea::placeholder { color: var(--text-placeholder); }
+.scratch-textarea:focus,
+.scratch-textarea:focus-visible {
+  outline: none;
+  border: none;
+  box-shadow: none;
+}
