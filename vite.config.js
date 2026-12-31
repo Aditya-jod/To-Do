@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite';
 
 export default defineConfig({
+    base: '/To-Do/',
     root: 'src',
     publicDir: '../public',
     build: {
