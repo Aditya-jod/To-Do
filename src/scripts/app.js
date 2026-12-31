@@ -1,460 +1,581 @@
-import {
-    ArrowUp,
-    Award,
-    ChevronDown,
-    ClipboardList,
-    Moon,
-    NotebookPen,
-    PartyPopper,
-    Pencil,
-    Plus,
-    Repeat,
-    Sun,
-    Trash2,
-    createIcons,
-} from 'lucide';
+(function () {
+  'use strict';
 
-const iconSet = {
-    ArrowUp,
-    Award,
-    ChevronDown,
-    ClipboardList,
-    Moon,
-    NotebookPen,
-    PartyPopper,
-    Pencil,
-    Plus,
-    Repeat,
-    Sun,
-    Trash2,
-};
+  const STORAGE_KEY = 'personal_todo_original_v2';
+  const RING_CIRCUMFERENCE = 2 * Math.PI * 29;
 
-const refreshIcons = () => createIcons({ icons: iconSet });
+  const QUOTES = [
+    { text: 'Well begun is half done.', author: 'Aristotle' },
+    { text: 'Focus on being productive instead of busy.', author: 'Tim Ferriss' },
+    { text: 'Small daily improvements lead to stunning results.', author: 'Robin Sharma' },
+    { text: 'Action is the foundational key to all success.', author: 'Pablo Picasso' },
+    { text: 'Do what you can, with what you have, where you are.', author: 'Theodore Roosevelt' },
+    { text: 'Simplicity is the ultimate sophistication.', author: 'Leonardo da Vinci' }
+  ];
 
-document.addEventListener('DOMContentLoaded', () => {
-    refreshIcons();
-    
-    // --- State Management ---
-    let tasks = JSON.parse(localStorage.getItem('smart-todo-tasks')) || [];
-    let routines = JSON.parse(localStorage.getItem('smart-todo-routines')) || ['Read Book', 'Meditate 10 min', 'Exercise'];
-    let routineStatus = JSON.parse(localStorage.getItem('smart-todo-routine-status')) || { date: null, completed: [] };
-    let points = JSON.parse(localStorage.getItem('smart-todo-points')) || 0;
-    let currentFilter = 'all';
-    let notesTimeout;
-    let wasAllCompleted = false;
+  const SVG_CHECK = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+  const SVG_CLOSE = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>';
+  const SVG_EDIT = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
 
-    // --- DOM Selectors ---
-    const greetingEl = document.getElementById('greeting');
-    const dateEl = document.getElementById('current-date');
-    const progressCircle = document.getElementById('progress-circle');
-    const progressText = document.getElementById('progress-text');
-    const lifetimeCompletedEl = document.getElementById('lifetime-completed-tasks');
-    
-    const taskList = document.getElementById('task-list');
-    const addTaskForm = document.getElementById('add-task-form');
-    const taskInput = document.getElementById('task-input');
-    const emptyState = document.getElementById('empty-state');
-    const emptyStartMessage = document.getElementById('empty-start-message');
-    const emptyCelebrateMessage = document.getElementById('empty-celebrate-message');
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
-    const routineList = document.getElementById('routine-list');
-    const addRoutineForm = document.getElementById('add-routine-form');
-    const routineInput = document.getElementById('routine-input');
+  function getShortDate() {
+    return new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  }
 
-    const quoteTextEl = document.getElementById('quote-text');
-    const quoteAuthorEl = document.getElementById('quote-author');
-    
-    const totalTasksEl = document.getElementById('total-tasks');
-    const pendingTasksEl = document.getElementById('pending-tasks');
-    const completedTasksEl = document.getElementById('completed-tasks');
-    
-    const themeToggle = document.getElementById('theme-toggle');
-    const themeIconLight = document.getElementById('theme-icon-light');
-    const themeIconDark = document.getElementById('theme-icon-dark');
-    
-    const categoryDropdownBtn = document.getElementById('category-dropdown-btn');
-    const categoryOptions = document.getElementById('category-options');
+  function isQ1Timeframe(tf) {
+    return ['Q1 2027', 'Jan 2027', 'Feb 2027', 'Mar 2027'].includes(tf);
+  }
 
-    const quotes = [
-        { text: "The secret of getting ahead is getting started.", author: "Mark Twain" },
-        { text: "Well begun is half done.", author: "Aristotle" },
-        { text: "Everything you can imagine is real.", author: "Pablo Picasso" },
-        { text: "The only way to do great work is to love what you do.", author: "Steve Jobs" },
-        { text: "The future belongs to those who believe in the beauty of their dreams.", author: "Eleanor Roosevelt" },
-        { text: "Do not watch the clock. Do what it does. Keep going.", author: "Sam Levenson" }
-    ];
-
-    // --- Core Functions ---
-    const saveTasks = () => localStorage.setItem('smart-todo-tasks', JSON.stringify(tasks));
-    const saveRoutines = () => localStorage.setItem('smart-todo-routines', JSON.stringify(routines));
-    const saveRoutineStatus = () => localStorage.setItem('smart-todo-routine-status', JSON.stringify(routineStatus));
-    const saveRewards = () => {
-        localStorage.setItem('smart-todo-points', JSON.stringify(points));
+  function defaultState() {
+    const today = getShortDate();
+    return {
+      theme: 'light',
+      quoteIndex: 0,
+      lifetimeConquered: 0,
+      scratchpad: '',
+      tasks: [
+        { id: uid(), title: 'task example 4', category: 'Project', date: today, done: false },
+        { id: uid(), title: 'task example 3', category: 'Learning', date: today, done: false },
+        { id: uid(), title: 'task example 2', category: 'Startup', date: today, done: false },
+        { id: uid(), title: 'task example', category: 'Personal', date: today, done: false }
+      ],
+      longTerm: [
+        { id: uid(), title: 'task long term 3', category: 'Project', timeframe: 'Q1 2027', done: false },
+        { id: uid(), title: 'task long term 2', category: 'Learning', timeframe: 'Feb 2027', done: false },
+        { id: uid(), title: 'task long term 1', category: 'Startup', timeframe: 'Later', done: false }
+      ],
+      habits: [
+        { id: uid(), name: 'Read Book', done: false },
+        { id: uid(), name: 'Meditate 10 min', done: false },
+        { id: uid(), name: 'Exercise', done: false }
+      ]
     };
+  }
 
-    const getToday = () => new Date().toISOString().split('T')[0];
+  let state = loadState();
+  let todayFilter = 'all';
+  let ltFilter = 'all';
+  let toastTimer = null;
+  let undoCallback = null;
 
-    const checkNewDay = () => {
-        const today = getToday();
-        if (routineStatus.date !== today) {
-            routineStatus.date = today;
-            routineStatus.completed = [];
-            saveRoutineStatus();
-        }
-    };
-    
-    // --- Render Functions ---
-    const renderTasks = () => {
-        tasks.sort((a, b) => a.completed - b.completed);
-         const filteredTasks = tasks.filter(task => {
-            if (currentFilter === 'pending') return !task.completed;
-            if (currentFilter === 'completed') return task.completed;
-            return true;
-        });
-        taskList.innerHTML = '';
-        if (filteredTasks.length === 0) {
-             emptyState.classList.remove('hidden');
-             taskList.classList.add('hidden');
-            if (tasks.length > 0) {
-                emptyStartMessage.classList.add('hidden');
-                emptyCelebrateMessage.classList.remove('hidden');
-            } else {
-                emptyStartMessage.classList.remove('hidden');
-                emptyCelebrateMessage.classList.add('hidden');
-            }
-        } else {
-             emptyState.classList.add('hidden');
-             taskList.classList.remove('hidden');
-            filteredTasks.forEach((task, index) => {
-                const li = document.createElement('li');
-                const categoryStyles = getCategoryStyles(task.category);
-                const formattedDate = new Date(task.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-                const capitalizedCategory = task.category.charAt(0).toUpperCase() + task.category.slice(1);
-                li.className = `task-item flex items-center card-panel p-3 rounded-lg ${categoryStyles.border} ${task.completed ? 'completed' : ''}`;
-                li.dataset.id = task.id;
-                li.style.animationDelay = `${index * 50}ms`;
-                li.innerHTML = `
-                    <input type="checkbox" ${task.completed ? 'checked' : ''} class="custom-checkbox mr-4 shrink-0">
-                    <div class="grow">
-                        <p class="leading-snug">${task.text}</p>
-                        <div class="flex items-center mt-1.5 text-xs text-zinc-500 dark:text-zinc-400">
-                            <span class="text-xs font-medium mr-2 px-2.5 py-0.5 rounded-full ${categoryStyles.badge}">${capitalizedCategory}</span>
-                            <span>${formattedDate}</span>
-                        </div>
-                    </div>
-                    <div class="task-actions space-x-1 ml-2 shrink-0">
-                        <button class="edit-btn p-2 text-zinc-400 hover:text-yellow-500 rounded-full transition-colors"><i data-lucide="pencil" class="w-4 h-4"></i></button>
-                        <button class="delete-btn p-2 text-zinc-400 hover:text-red-500 rounded-full transition-colors"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
-                    </div>`;
-                taskList.appendChild(li);
-            });
-        }
-        refreshIcons();
-        updateStats();
-    };
-
-    const renderRoutines = () => {
-        routineList.innerHTML = '';
-        routines.forEach((routineText, index) => {
-            const isCompleted = routineStatus.completed.includes(routineText);
-            const li = document.createElement('li');
-            li.className = `routine-item flex items-center bg-zinc-50 dark:bg-zinc-800 p-2 rounded-lg ${isCompleted ? 'completed' : ''}`;
-            li.dataset.text = routineText;
-            li.style.animationDelay = `${index * 50}ms`;
-            li.innerHTML = `
-                <input type="checkbox" ${isCompleted ? 'checked' : ''} class="custom-checkbox mr-3 shrink-0">
-                <span class="leading-snug text-sm grow">${routineText}</span>
-                <div class="routine-actions space-x-1 ml-2 shrink-0">
-                    <button class="delete-routine-btn p-1 text-zinc-400 hover:text-red-500 rounded-full transition-colors">
-                        <i data-lucide="trash-2" class="w-4 h-4"></i>
-                    </button>
-                </div>
-            `;
-            routineList.appendChild(li);
-        });
-        refreshIcons();
-    };
-
-    const updateStats = () => {
-        const total = tasks.length;
-        const completedCount = tasks.filter(task => task.completed).length;
-        const percent = total > 0 ? (completedCount / total) * 100 : 0;
-        
-        totalTasksEl.textContent = total;
-        pendingTasksEl.textContent = total - completedCount;
-        completedTasksEl.textContent = completedCount;
-
-        const radius = progressCircle.r.baseVal.value;
-        const circumference = radius * 2 * Math.PI;
-        progressCircle.style.strokeDasharray = `${circumference} ${circumference}`;
-                progressCircle.style.strokeDashoffset = circumference - (percent / 100) * circumference;
-                progressText.textContent = `${Math.round(percent)}%`;
-
-                // Update new combined reward panel
-                lifetimeCompletedEl.textContent = points; // "Tasks Conquered" is the same as total points
-
-                const isAllCompletedNow = total > 0 && completedCount === total;
-                wasAllCompleted = isAllCompletedNow;
-            };    const getCategoryStyles = (category) => {
-         const styles = {
-            personal: { badge: 'bg-indigo-100 text-indigo-800 dark:bg-indigo-900 dark:text-indigo-300', border: 'border-l-indigo-500' },
-            startup: { badge: 'bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-300', border: 'border-l-purple-500' },
-            learning: { badge: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300', border: 'border-l-yellow-500' },
-            goals: { badge: 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300', border: 'border-l-red-500' },
-            default: { badge: 'bg-zinc-100 text-zinc-800 dark:bg-zinc-600 dark:text-zinc-300', border: 'border-l-zinc-500' }
-        };
-        return styles[category] || styles.default;
-    };
-
-    const showPointAnimation = (element) => {
-        const rect = element.getBoundingClientRect();
-        const pointEl = document.createElement('span');
-        pointEl.textContent = '+1 ✨';
-        pointEl.className = 'point-animation';
-        pointEl.style.left = `${rect.left + 10}px`;
-        pointEl.style.top = `${rect.top - 10}px`;
-        document.body.appendChild(pointEl);
-        setTimeout(() => pointEl.remove(), 1000);
-    };
-
-    // --- Task & Routine Handlers ---
-    const toggleTaskComplete = (id, checkboxEl) => {
-        const task = tasks.find(t => t.id === id);
-        if (!task) return;
-
-                if (!task.completed) {
-                    points++;
-                    showPointAnimation(checkboxEl);
-                    saveRewards();
-                }        task.completed = !task.completed;
-        saveTasks();
-        renderTasks();
-    };
-
-    const addTask = (text, category) => {
-        tasks.unshift({
-            id: Date.now(), text, category,
-            completed: false, createdAt: new Date().toISOString()
-        });
-        saveTasks();
-        renderTasks();
-    };
-
-    const deleteTask = (id) => {
-        tasks = tasks.filter(t => t.id !== id);
-        saveTasks();
-        renderTasks();
-    };
-    
-    const editTask = (id, li) => {
-        const task = tasks.find(t => t.id === id);
-        const p = li.querySelector('p');
-        const originalText = task.text;
-        
-        const input = document.createElement('input');
-        input.type = 'text';
-        input.value = originalText;
-        input.className = 'w-full bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-500 rounded p-1 focus:ring-1 focus:ring-primary-500 focus:outline-none';
-        
-        li.classList.add('editing');
-        p.replaceWith(input);
-        input.focus();
-        input.select();
-
-        const saveEdit = () => {
-            const newText = input.value.trim();
-            task.text = (newText && newText !== originalText) ? newText : originalText;
-            saveTasks();
-            renderTasks(); 
-        };
-
-        input.addEventListener('blur', saveEdit);
-        input.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') input.blur();
-            if (e.key === 'Escape') {
-                input.value = originalText;
-                input.blur();
-            }
-        });
-    };
-
-    const addRoutine = (text) => {
-        if (routines.includes(text)) return;
-        routines.push(text);
-        saveRoutines();
-        renderRoutines();
-    };
-
-    const deleteRoutine = (text) => {
-        routines = routines.filter(r => r !== text);
-        routineStatus.completed = routineStatus.completed.filter(r => r !== text);
-        saveRoutines();
-        saveRoutineStatus();
-        renderRoutines();
-    };
-    
-    const toggleRoutineComplete = (text, checkboxEl) => {
-        const index = routineStatus.completed.indexOf(text);
-        if (index > -1) {
-            routineStatus.completed.splice(index, 1);
-        } else {
-            routineStatus.completed.push(text);
-            points++;
-            showPointAnimation(checkboxEl);
-            saveRewards();
-        }
-        saveRoutineStatus();
-        renderRoutines();
-        updateStats();
-    };
-
-    // --- Event Listeners ---
-    addTaskForm.addEventListener('submit', (e) => {
-        e.preventDefault();
-        const taskText = taskInput.value.trim();
-        const category = document.getElementById('category-dropdown-btn').dataset.value;
-        if (taskText) {
-            addTask(taskText, category);
-            taskInput.value = '';
-        }
-    });
-
-    taskList.addEventListener('click', (e) => {
-        const li = e.target.closest('li.task-item');
-        if (!li) return;
-        const id = Number(li.dataset.id);
-
-        if (e.target.type === 'checkbox') {
-            toggleTaskComplete(id, e.target);
-        } else if (e.target.closest('.delete-btn')) {
-            li.style.animation = 'none';
-            setTimeout(() => {
-                li.style.transform = 'translateX(100%)';
-                li.style.opacity = '0';
-            }, 10);
-            setTimeout(() => deleteTask(id), 300);
-        } else if (e.target.closest('.edit-btn')) {
-            editTask(id, li);
-        }
-    });
-
-    addRoutineForm.addEventListener('submit', (e) => {
-        e.preventDefault();
-        const routineText = routineInput.value.trim();
-        if (routineText) {
-            addRoutine(routineText);
-            routineInput.value = '';
-        }
-    });
-    
-    routineList.addEventListener('click', (e) => {
-        const li = e.target.closest('li.routine-item');
-        if (!li) return;
-        const { text } = li.dataset;
-
-        if (e.target.type === 'checkbox') {
-            toggleRoutineComplete(text, e.target);
-        } else if (e.target.closest('.delete-routine-btn')) {
-            li.style.animation = 'none';
-            setTimeout(() => {
-                li.style.transform = 'translateX(100%)';
-                li.style.opacity = '0';
-            }, 10);
-            setTimeout(() => deleteRoutine(text), 300);
-        }
-    });
-    
-     document.querySelectorAll('.filter-btn').forEach(button => {
-        button.addEventListener('click', (e) => {
-            document.querySelector('.filter-btn.bg-primary-500').classList.remove('bg-primary-500', 'text-white');
-            e.target.classList.add('bg-primary-500', 'text-white');
-            currentFilter = e.target.dataset.filter;
-            renderTasks();
-        });
-    });
-
-     themeToggle.addEventListener('click', () => {
-        const isDark = document.documentElement.classList.toggle('dark');
-        localStorage.theme = isDark ? 'dark' : 'light';
-        updateThemeToggleIcons(isDark);
-    });
-
-    function updateThemeToggleIcons(isDark) {
-        themeIconLight.classList.toggle('hidden', isDark);
-        themeIconDark.classList.toggle('hidden', !isDark);
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return defaultState();
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object') return defaultState();
+      return Object.assign(defaultState(), parsed);
+    } catch {
+      return defaultState();
     }
-    
-    const notesTextarea = document.getElementById('notes');
-    notesTextarea.addEventListener('input', () => {
-         clearTimeout(notesTimeout);
-         notesTimeout = setTimeout(() => {
-             localStorage.setItem('smart-todo-notes', notesTextarea.value);
-             document.getElementById('notes-saved-indicator').classList.remove('opacity-0');
-             setTimeout(() => document.getElementById('notes-saved-indicator').classList.add('opacity-0'), 1500);
-         }, 500);
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch {
+      /* ignore quota errors */
+    }
+  }
+
+  function cloneSnap() {
+    return JSON.parse(JSON.stringify({
+      tasks: state.tasks,
+      longTerm: state.longTerm,
+      habits: state.habits,
+      lifetimeConquered: state.lifetimeConquered
+    }));
+  }
+
+  function restoreSnap(snap) {
+    state.tasks = snap.tasks;
+    state.longTerm = snap.longTerm;
+    state.habits = snap.habits;
+    state.lifetimeConquered = snap.lifetimeConquered;
+    saveState();
+    renderAll();
+  }
+
+  function showToast(message, onUndo) {
+    const toast = document.getElementById('toast');
+    const msg = document.getElementById('toastMsg');
+    const btn = document.getElementById('toastUndoBtn');
+
+    msg.textContent = message;
+    undoCallback = onUndo || null;
+    btn.style.display = onUndo ? 'inline-block' : 'none';
+
+    toast.classList.add('visible');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      toast.classList.remove('visible');
+      undoCallback = null;
+    }, 4000);
+  }
+
+  document.getElementById('toastUndoBtn').addEventListener('click', () => {
+    if (undoCallback) {
+      undoCallback();
+      undoCallback = null;
+    }
+    document.getElementById('toast').classList.remove('visible');
+    clearTimeout(toastTimer);
+  });
+
+  const ringFill = document.getElementById('progressRingFill');
+  ringFill.style.strokeDasharray = `${RING_CIRCUMFERENCE}`;
+
+  function renderHeaderAndStats() {
+    const now = new Date();
+    const hr = now.getHours();
+    const greeting = hr < 12 ? 'Good morning!' : hr < 17 ? 'Good afternoon!' : 'Good evening!';
+    document.getElementById('greetingText').textContent = greeting;
+    document.getElementById('dateText').textContent = now.toLocaleDateString('en-US', {
+      weekday: 'long', month: 'long', day: 'numeric', year: 'numeric'
     });
 
-     document.getElementById('delete-completed-btn').addEventListener('click', () => {
-         tasks = tasks.filter(t => !t.completed);
-         saveTasks();
-         renderTasks();
-     });
-     document.getElementById('delete-pending-btn').addEventListener('click', () => {
-         tasks = tasks.filter(t => t.completed);
-         saveTasks();
-         renderTasks();
-     });
-     document.getElementById('delete-all-btn').addEventListener('click', () => {
-         tasks = [];
-         saveTasks();
-         renderTasks();
-     });
-     
-     // Toggle dropdown and add/remove class so CSS can rotate the icon
-     categoryDropdownBtn.addEventListener('click', (e) => {
-         e.stopPropagation();
-         const isHidden = categoryOptions.classList.toggle('hidden');
-         // when options are visible (hidden === false), add the class to rotate the chevron
-         categoryDropdownBtn.classList.toggle('dropdown-open', !isHidden);
-     });
+    const total = state.tasks.length;
+    const completed = state.tasks.filter(task => task.done).length;
+    const pending = total - completed;
+    const pct = total === 0 ? 0 : Math.round((completed / total) * 100);
 
-     categoryOptions.addEventListener('click', (e) => {
-         if (e.target.tagName === 'LI') {
-             document.getElementById('selected-category-text').textContent = e.target.textContent;
-             categoryDropdownBtn.dataset.value = e.target.dataset.value;
-             categoryOptions.classList.add('hidden');
-             categoryDropdownBtn.classList.remove('dropdown-open');
-         }
-     });
+    document.getElementById('statTotal').textContent = total;
+    document.getElementById('statPending').textContent = pending;
+    document.getElementById('statCompleted').textContent = completed;
+    document.getElementById('statLifetime').textContent = state.lifetimeConquered;
 
-     // Close dropdown when clicking outside and remove the open class
-     window.addEventListener('click', (e) => {
-         const dropdownRoot = document.getElementById('custom-category-dropdown');
-         if (!dropdownRoot.contains(e.target)) {
-             categoryOptions.classList.add('hidden');
-             categoryDropdownBtn.classList.remove('dropdown-open');
-         }
-     });
+    document.getElementById('progressRingText').textContent = `${pct}%`;
+    const offset = RING_CIRCUMFERENCE - (pct / 100) * RING_CIRCUMFERENCE;
+    ringFill.style.strokeDashoffset = `${offset}`;
+  }
 
-    // --- Initial Load ---
-    const initializeApp = () => {
-        greetingEl.textContent = new Date().getHours() < 12 ? "Good morning!" : new Date().getHours() < 18 ? "Good afternoon!" : "Good evening!";
-        dateEl.textContent = new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
-        
-        const isDark = localStorage.theme === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches);
-        document.documentElement.classList.toggle('dark', isDark);
-        updateThemeToggleIcons(isDark);
+  function applyTheme() {
+    document.documentElement.setAttribute('data-theme', state.theme);
+    const icon = document.getElementById('themeIcon');
+    if (state.theme === 'dark') {
+      icon.innerHTML = '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>';
+    } else {
+      icon.innerHTML = '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
+    }
+  }
 
-        notesTextarea.value = localStorage.getItem('smart-todo-notes') || '';
-        
-        const { text, author } = quotes[Math.floor(Math.random() * quotes.length)];
-        quoteTextEl.textContent = text;
-        quoteAuthorEl.textContent = `— ${author}`;
+  document.getElementById('themeToggle').addEventListener('click', () => {
+    state.theme = state.theme === 'dark' ? 'light' : 'dark';
+    applyTheme();
+    saveState();
+  });
 
-        checkNewDay();
-        renderTasks();
-        renderRoutines();
+  function renderQuote() {
+    const quote = QUOTES[state.quoteIndex % QUOTES.length];
+    document.getElementById('inspQuoteText').textContent = quote.text;
+    document.getElementById('inspAuthorText').textContent = `— ${quote.author}`;
+  }
+
+  document.getElementById('inspirationCard').addEventListener('click', () => {
+    state.quoteIndex = (state.quoteIndex + 1) % QUOTES.length;
+    saveState();
+    renderQuote();
+  });
+
+  function startInlineEdit(element, initialValue, onSave) {
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'inline-edit';
+    input.value = initialValue;
+    element.replaceWith(input);
+    input.focus();
+    input.select();
+
+    let finished = false;
+    const finish = save => {
+      if (finished) return;
+      finished = true;
+      const next = input.value.trim();
+      onSave(save && next ? next : initialValue);
     };
 
-    initializeApp();
-});
+    input.addEventListener('blur', () => finish(true));
+    input.addEventListener('keydown', event => {
+      if (event.key === 'Enter') finish(true);
+      if (event.key === 'Escape') finish(false);
+    });
+  }
+
+  document.getElementById('todayAddForm').addEventListener('submit', event => {
+    event.preventDefault();
+    const input = document.getElementById('todayInput');
+    const title = input.value.trim();
+    if (!title) return;
+
+    state.tasks.unshift({
+      id: uid(),
+      title,
+      category: document.getElementById('todayCategory').value,
+      date: getShortDate(),
+      done: false
+    });
+    input.value = '';
+    saveState();
+    renderAll();
+  });
+
+  document.querySelectorAll('[data-today-filter]').forEach(button => {
+    button.addEventListener('click', () => {
+      todayFilter = button.dataset.todayFilter;
+      document.querySelectorAll('[data-today-filter]').forEach(filterButton => filterButton.classList.toggle('active', filterButton === button));
+      renderTodayList();
+    });
+  });
+
+  function renderTodayList() {
+    const list = document.getElementById('todayList');
+    list.innerHTML = '';
+
+    let items = state.tasks;
+    if (todayFilter === 'pending') items = items.filter(task => !task.done);
+    if (todayFilter === 'completed') items = items.filter(task => task.done);
+
+    if (!items.length) {
+      const empty = document.createElement('li');
+      empty.className = 'empty-state';
+      empty.textContent = todayFilter === 'completed'
+        ? 'No completed tasks yet.'
+        : todayFilter === 'pending'
+          ? 'All caught up!'
+          : 'No tasks for today. Add one above.';
+      list.appendChild(empty);
+      return;
+    }
+
+    items.forEach(task => {
+      const li = document.createElement('li');
+      li.className = `task-item${task.done ? ' completed' : ''}`;
+      li.dataset.cat = task.category;
+
+      const checkbox = document.createElement('button');
+      checkbox.type = 'button';
+      checkbox.className = `checkbox-btn${task.done ? ' checked' : ''}`;
+      checkbox.innerHTML = SVG_CHECK;
+      checkbox.setAttribute('aria-label', `Mark "${task.title}" as ${task.done ? 'pending' : 'completed'}`);
+      checkbox.addEventListener('click', () => {
+        task.done = !task.done;
+        state.lifetimeConquered = Math.max(0, state.lifetimeConquered + (task.done ? 1 : -1));
+        saveState();
+        renderAll();
+      });
+
+      const body = document.createElement('div');
+      body.className = 'task-body';
+
+      const title = document.createElement('span');
+      title.className = 'task-title';
+      title.textContent = task.title;
+      title.title = 'Double-click to edit';
+      title.addEventListener('dblclick', () => startInlineEdit(title, task.title, value => {
+        task.title = value;
+        saveState();
+        renderTodayList();
+      }));
+
+      const meta = document.createElement('div');
+      meta.className = 'task-meta';
+      meta.innerHTML = `<span class="cat-pill ${task.category}">${task.category}</span><span class="task-date">${task.date}</span>`;
+      body.append(title, meta);
+
+      const actions = document.createElement('div');
+      actions.className = 'task-actions';
+
+      const editButton = document.createElement('button');
+      editButton.type = 'button';
+      editButton.className = 'edit-btn';
+      editButton.title = 'Edit task';
+      editButton.setAttribute('aria-label', `Edit "${task.title}"`);
+      editButton.innerHTML = SVG_EDIT;
+      editButton.addEventListener('click', () => startInlineEdit(title, task.title, value => {
+        task.title = value;
+        saveState();
+        renderTodayList();
+      }));
+
+      const moveButton = document.createElement('button');
+      moveButton.type = 'button';
+      moveButton.className = 'move-btn';
+      moveButton.textContent = '→ LT';
+      moveButton.addEventListener('click', () => {
+        const snapshot = cloneSnap();
+        state.tasks = state.tasks.filter(item => item.id !== task.id);
+        state.longTerm.unshift({
+          id: uid(),
+          title: task.title,
+          category: task.category,
+          timeframe: 'Q1 2027',
+          done: task.done
+        });
+        saveState();
+        renderAll();
+        showToast('Moved to Long-Term Tasks', () => restoreSnap(snapshot));
+      });
+
+      const deleteButton = document.createElement('button');
+      deleteButton.type = 'button';
+      deleteButton.className = 'del-btn';
+      deleteButton.title = 'Delete task';
+      deleteButton.innerHTML = SVG_CLOSE;
+      deleteButton.addEventListener('click', () => {
+        const snapshot = cloneSnap();
+        state.tasks = state.tasks.filter(item => item.id !== task.id);
+        saveState();
+        renderAll();
+        showToast('Task deleted', () => restoreSnap(snapshot));
+      });
+
+      actions.append(editButton, moveButton, deleteButton);
+      li.append(checkbox, body, actions);
+      list.appendChild(li);
+    });
+  }
+
+  document.getElementById('deleteCompletedBtn').addEventListener('click', () => {
+    if (!state.tasks.some(task => task.done)) return showToast('No completed tasks to delete');
+    const snapshot = cloneSnap();
+    state.tasks = state.tasks.filter(task => !task.done);
+    saveState();
+    renderAll();
+    showToast('Completed tasks deleted', () => restoreSnap(snapshot));
+  });
+
+  document.getElementById('deletePendingBtn').addEventListener('click', () => {
+    if (!state.tasks.some(task => !task.done)) return showToast('No pending tasks to delete');
+    const snapshot = cloneSnap();
+    state.tasks = state.tasks.filter(task => task.done);
+    saveState();
+    renderAll();
+    showToast('Pending tasks deleted', () => restoreSnap(snapshot));
+  });
+
+  document.getElementById('deleteAllBtn').addEventListener('click', () => {
+    if (!state.tasks.length) return showToast('No tasks to delete');
+    const snapshot = cloneSnap();
+    state.tasks = [];
+    saveState();
+    renderAll();
+    showToast('All tasks deleted', () => restoreSnap(snapshot));
+  });
+
+  document.getElementById('ltAddForm').addEventListener('submit', event => {
+    event.preventDefault();
+    const input = document.getElementById('ltInput');
+    const title = input.value.trim();
+    if (!title) return;
+
+    state.longTerm.unshift({
+      id: uid(),
+      title,
+      category: document.getElementById('ltCategory').value,
+      timeframe: document.getElementById('ltTimeframe').value,
+      done: false
+    });
+    input.value = '';
+    saveState();
+    renderLongTermList();
+  });
+
+  document.querySelectorAll('[data-lt-filter]').forEach(button => {
+    button.addEventListener('click', () => {
+      ltFilter = button.dataset.ltFilter;
+      document.querySelectorAll('[data-lt-filter]').forEach(filterButton => filterButton.classList.toggle('active', filterButton === button));
+      renderLongTermList();
+    });
+  });
+
+  function renderLongTermList() {
+    const list = document.getElementById('longTermList');
+    list.innerHTML = '';
+
+    let items = state.longTerm;
+    if (ltFilter === 'Q1') items = items.filter(item => isQ1Timeframe(item.timeframe));
+    if (ltFilter === 'Later') items = items.filter(item => !isQ1Timeframe(item.timeframe));
+
+    if (!items.length) {
+      const empty = document.createElement('li');
+      empty.className = 'empty-state';
+      empty.textContent = `No ${ltFilter === 'all' ? '' : ltFilter + ' '}long-term tasks yet.`;
+      list.appendChild(empty);
+      return;
+    }
+
+    items.forEach(item => {
+      const li = document.createElement('li');
+      li.className = `task-item${item.done ? ' completed' : ''}`;
+      li.dataset.cat = item.category;
+
+      const checkbox = document.createElement('button');
+      checkbox.type = 'button';
+      checkbox.className = `checkbox-btn${item.done ? ' checked' : ''}`;
+      checkbox.innerHTML = SVG_CHECK;
+      checkbox.setAttribute('aria-label', `Mark "${item.title}" as ${item.done ? 'pending' : 'completed'}`);
+      checkbox.addEventListener('click', () => {
+        item.done = !item.done;
+        state.lifetimeConquered = Math.max(0, state.lifetimeConquered + (item.done ? 1 : -1));
+        saveState();
+        renderAll();
+      });
+
+      const body = document.createElement('div');
+      body.className = 'task-body';
+
+      const title = document.createElement('span');
+      title.className = 'task-title';
+      title.textContent = item.title;
+      title.title = 'Double-click to edit';
+      title.addEventListener('dblclick', () => startInlineEdit(title, item.title, value => {
+        item.title = value;
+        saveState();
+        renderLongTermList();
+      }));
+
+      const meta = document.createElement('div');
+      meta.className = 'task-meta';
+      meta.innerHTML = `<span class="cat-pill ${item.category}">${item.category}</span><span class="task-date">· ${item.timeframe}</span>`;
+      body.append(title, meta);
+
+      const actions = document.createElement('div');
+      actions.className = 'task-actions';
+
+      const editButton = document.createElement('button');
+      editButton.type = 'button';
+      editButton.className = 'edit-btn';
+      editButton.title = 'Edit task';
+      editButton.setAttribute('aria-label', `Edit "${item.title}"`);
+      editButton.innerHTML = SVG_EDIT;
+      editButton.addEventListener('click', () => startInlineEdit(title, item.title, value => {
+        item.title = value;
+        saveState();
+        renderLongTermList();
+      }));
+
+      const moveButton = document.createElement('button');
+      moveButton.type = 'button';
+      moveButton.className = 'move-btn';
+      moveButton.textContent = '→ Today';
+      moveButton.addEventListener('click', () => {
+        const snapshot = cloneSnap();
+        state.longTerm = state.longTerm.filter(task => task.id !== item.id);
+        state.tasks.unshift({
+          id: uid(),
+          title: item.title,
+          category: item.category,
+          date: getShortDate(),
+          done: item.done
+        });
+        saveState();
+        renderAll();
+        showToast("Moved to Today's Tasks", () => restoreSnap(snapshot));
+      });
+
+      const deleteButton = document.createElement('button');
+      deleteButton.type = 'button';
+      deleteButton.className = 'del-btn';
+      deleteButton.title = 'Delete long-term task';
+      deleteButton.innerHTML = SVG_CLOSE;
+      deleteButton.addEventListener('click', () => {
+        const snapshot = cloneSnap();
+        state.longTerm = state.longTerm.filter(task => task.id !== item.id);
+        saveState();
+        renderAll();
+        showToast('Long-term task deleted', () => restoreSnap(snapshot));
+      });
+
+      actions.append(editButton, moveButton, deleteButton);
+      li.append(checkbox, body, actions);
+      list.appendChild(li);
+    });
+  }
+
+  document.getElementById('resetHabitsBtn').addEventListener('click', () => {
+    const button = document.getElementById('resetHabitsBtn');
+    button.classList.remove('spin');
+    void button.offsetWidth;
+    button.classList.add('spin');
+    state.habits.forEach(habit => { habit.done = false; });
+    saveState();
+    renderHabits();
+    showToast('Daily routine reset');
+  });
+
+  document.getElementById('habitAddForm').addEventListener('submit', event => {
+    event.preventDefault();
+    const input = document.getElementById('habitInput');
+    const name = input.value.trim();
+    if (!name) return;
+    state.habits.push({ id: uid(), name, done: false });
+    input.value = '';
+    saveState();
+    renderHabits();
+  });
+
+  function renderHabits() {
+    const list = document.getElementById('habitList');
+    list.innerHTML = '';
+
+    state.habits.forEach(habit => {
+      const li = document.createElement('li');
+      li.className = `habit-item${habit.done ? ' done' : ''}`;
+
+      const checkbox = document.createElement('button');
+      checkbox.type = 'button';
+      checkbox.className = `checkbox-btn${habit.done ? ' checked' : ''}`;
+      checkbox.innerHTML = SVG_CHECK;
+      checkbox.addEventListener('click', () => {
+        habit.done = !habit.done;
+        saveState();
+        renderHabits();
+      });
+
+      const label = document.createElement('span');
+      label.className = 'habit-label';
+      label.textContent = habit.name;
+      label.title = 'Double-click to edit';
+      label.addEventListener('dblclick', () => startInlineEdit(label, habit.name, value => {
+        habit.name = value;
+        saveState();
+        renderHabits();
+      }));
+
+      const deleteButton = document.createElement('button');
+      deleteButton.type = 'button';
+      deleteButton.className = 'del-btn';
+      deleteButton.title = 'Remove habit';
+      deleteButton.innerHTML = SVG_CLOSE;
+      deleteButton.addEventListener('click', () => {
+        const snapshot = cloneSnap();
+        state.habits = state.habits.filter(item => item.id !== habit.id);
+        saveState();
+        renderHabits();
+        showToast('Habit removed', () => restoreSnap(snapshot));
+      });
+
+      li.append(checkbox, label, deleteButton);
+      list.appendChild(li);
+    });
+  }
+
+  const scratchpad = document.getElementById('scratchpadInput');
+  scratchpad.value = state.scratchpad || '';
+  scratchpad.addEventListener('input', () => {
+    state.scratchpad = scratchpad.value;
+    saveState();
+  });
+
+  function renderAll() {
+    renderHeaderAndStats();
+    renderQuote();
+    renderTodayList();
+    renderLongTermList();
+    renderHabits();
+  }
+
+  applyTheme();
+  renderAll();
+})();
