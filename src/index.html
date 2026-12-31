@@ -1,146 +1,198 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Smart To-Do Dashboard</title>
-    <meta name="theme-color" content="#faf4ee">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/styles/main.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Good morning! — Personal To-Do Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles/main.css" />
 </head>
-<body class="text-zinc-800 dark:text-zinc-200 transition-colors duration-500">
+<body>
+  <div class="container">
+    <header class="top-header">
+      <div>
+        <h1 class="greeting" id="greetingText">Good morning!</h1>
+        <p class="date-sub" id="dateText"></p>
+      </div>
 
-    <!-- Changed to max-w-7xl for the new 3-column layout -->
-    <div class="container mx-auto max-w-7xl p-4 sm:p-6 lg:p-8 space-y-6">
-        
-        <header class="flex justify-between items-center gap-4">
-            <div>
-                <h1 id="greeting" class="text-2xl sm:text-3xl font-bold text-zinc-900 dark:text-white"></h1>
-                <p id="current-date" class="text-sm text-zinc-500 dark:text-zinc-400"></p>
-            </div>
-            <div class="flex items-center gap-4">
-                <div class="relative w-20 h-20 shrink-0">
-                    <svg class="w-full h-full" viewBox="0 0 100 100">
-                        <circle class="text-zinc-200 dark:text-zinc-700" stroke-width="8" stroke="currentColor" fill="transparent" r="45" cx="50" cy="50" />
-                        <circle id="progress-circle" class="text-primary-500" stroke-width="8" stroke-linecap="round" stroke="currentColor" fill="transparent" r="45" cx="50" cy="50" style="transition: stroke-dashoffset 0.5s ease; transform: rotate(-90deg); transform-origin: 50% 50%;" />
-                    </svg>
-                    <span id="progress-text" class="absolute inset-0 flex items-center justify-center text-xl font-bold text-zinc-700 dark:text-zinc-300">0%</span>
-                </div>
-                <button id="theme-toggle" class="p-2 rounded-full text-zinc-500 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-800 transition-colors">
-                    <i data-lucide="sun" id="theme-icon-light"></i>
-                    <i data-lucide="moon" id="theme-icon-dark" class="hidden"></i>
-                </button>
-            </div>
-        </header>
+      <div class="header-right">
+        <div class="progress-ring-wrap" aria-label="Today's completion percentage">
+          <svg class="progress-ring-svg" viewBox="0 0 72 72">
+            <circle class="ring-track" cx="36" cy="36" r="29" />
+            <circle class="ring-fill" id="progressRingFill" cx="36" cy="36" r="29" />
+          </svg>
+          <span class="ring-label" id="progressRingText">0%</span>
+        </div>
 
-        <!-- Stats Panel (Moved to top, full-width) -->
-        <section id="stats-panel" class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-center">
-             <div class="card-panel p-4 rounded-xl">
-                <p class="text-sm font-medium text-purple-600 dark:text-purple-400">Total Tasks</p>
-                <p id="total-tasks" class="text-xl font-bold text-purple-800 dark:text-purple-200">0</p>
+        <button type="button" class="theme-btn" id="themeToggle" aria-label="Toggle dark mode" title="Toggle dark/light mode">
+          <svg id="themeIcon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></svg>
+        </button>
+      </div>
+    </header>
+
+    <section class="stats-row" aria-label="Task statistics">
+      <div class="card stat-card stat-total">
+        <span class="stat-label">Total Tasks</span>
+        <span class="stat-value" id="statTotal">0</span>
+      </div>
+
+      <div class="card stat-card stat-pending">
+        <span class="stat-label">Pending</span>
+        <span class="stat-value" id="statPending">0</span>
+      </div>
+
+      <div class="card stat-card stat-completed">
+        <span class="stat-label">Completed</span>
+        <span class="stat-value" id="statCompleted">0</span>
+      </div>
+
+      <div class="card stat-card stat-lifetime">
+        <div class="lifetime-head">
+          <svg class="lifetime-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="8" r="6" />
+            <path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11" />
+          </svg>
+          <span>Lifetime Achievements</span>
+        </div>
+        <span class="lifetime-sub">Total Tasks Conquered</span>
+        <span class="stat-value" id="statLifetime">0</span>
+      </div>
+    </section>
+
+    <main class="workspace">
+      <div class="col-stack">
+        <section class="card panel" aria-label="Long-Term Tasks">
+          <div class="panel-header">
+            <h2 class="panel-title">Long-Term Tasks</h2>
+            <div class="filter-pills" role="tablist" aria-label="Filter long-term tasks">
+              <button type="button" class="filter-pill active" data-lt-filter="all">All</button>
+              <button type="button" class="filter-pill" data-lt-filter="Q1">Q1</button>
+              <button type="button" class="filter-pill" data-lt-filter="Later">Later</button>
             </div>
-             <div class="card-panel p-4 rounded-xl">
-                <p class="text-sm font-medium text-yellow-600 dark:text-yellow-400">Pending</p>
-                <p id="pending-tasks" class="text-xl font-bold text-yellow-800 dark:text-yellow-200">0</p>
+          </div>
+
+          <ul class="task-list" id="longTermList"></ul>
+
+          <form class="lt-add-form" id="ltAddForm" autocomplete="off">
+            <div class="lt-input-row">
+              <input type="text" class="pill-input" id="ltInput" placeholder="+ Add long-term task..." aria-label="Add long-term task" />
+              <button type="submit" class="circle-add-indigo" aria-label="Add long-term task" title="Add long-term task">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+              </button>
             </div>
-             <div class="card-panel p-4 rounded-xl">
-                <p class="text-sm font-medium text-green-600 dark:text-green-400">Completed</p>
-                <p id="completed-tasks" class="text-xl font-bold text-green-800 dark:text-green-200">0</p>
+            <div class="lt-select-row">
+              <span class="select-wrap">
+                <select class="pill-select" id="ltCategory" aria-label="Long-term category">
+                  <option value="Project">Project</option>
+                  <option value="Learning">Learning</option>
+                  <option value="Startup">Startup</option>
+                  <option value="Personal">Personal</option>
+                </select>
+              </span>
+              <span class="select-wrap">
+                <select class="pill-select" id="ltTimeframe" aria-label="Long-term timeframe">
+                  <option value="Q1 2027">Q1 2027</option>
+                  <option value="Feb 2027">Feb 2027</option>
+                  <option value="Mar 2027">Mar 2027</option>
+                  <option value="Later">Later</option>
+                </select>
+              </span>
             </div>
+          </form>
         </section>
 
-        <!-- New 3-Column Grid (1-2-1 ratio on large screens) -->
-        <!-- Using lg:grid-cols-4, where col 1 is span 1, col 2 is span 2, col 3 is span 1 -->
-        <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
-            
-            <!-- COLUMN 1: "LIFE" -->
-            <aside class="lg:col-span-1 space-y-6">
-                <div class="card-panel rounded-xl p-4 sm:p-6">
-                    <div class="flex items-center justify-between mb-3 border-b border-zinc-200 dark:border-zinc-700 pb-2">
-                        <h2 class="text-lg font-semibold">Daily Routine</h2>
-                        <i data-lucide="repeat" class="w-5 h-5 text-zinc-400"></i>
-                    </div>
-                    <ul id="routine-list" class="space-y-3 mb-3 max-h-48 overflow-y-auto pr-2">
-                        <!-- Daily routines will be injected here -->
-                    </ul>
-                    <form id="add-routine-form" class="flex gap-2 items-center">
-                        <input type="text" id="routine-input" placeholder="Add a new daily habit..." class="grow bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-600 rounded-full py-1 px-3 text-sm focus:ring-2 focus:ring-primary-500 focus:outline-none">
-                        <button type="submit" class="bg-zinc-600 text-white font-semibold p-2 rounded-full hover:bg-zinc-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-zinc-500 dark:focus:ring-offset-zinc-900 transition-colors flex items-center justify-center">
-                            <i data-lucide="plus" class="w-4 h-4"></i>
-                        </button>
-                    </form>
-                </div>
+        <button type="button" class="inspiration-card" id="inspirationCard" title="Click for another quote">
+          <div class="insp-heading">Daily Inspiration</div>
+          <div class="insp-quote-wrap">
+            <p class="insp-quote" id="inspQuoteText">Well begun is half done.</p>
+          </div>
+          <div class="insp-author" id="inspAuthorText">— Aristotle</div>
+        </button>
+      </div>
 
-                <div id="quote-card" class="bg-indigo-100 dark:bg-indigo-900/50 text-indigo-800 dark:text-indigo-200 p-6 rounded-xl shadow-lg">
-                     <h2 class="text-lg font-semibold mb-2">Daily Inspiration</h2>
-                     <blockquote id="quote-text" class="italic text-sm sm:text-base border-l-4 border-indigo-300 dark:border-indigo-500 pl-4">Loading quote...</blockquote>
-                     <cite id="quote-author" class="block text-right text-sm mt-2 font-medium opacity-80"></cite>
-                </div>
-            </aside>
+      <div class="col-stack col-center">
+        <form class="card add-task-card" id="todayAddForm" autocomplete="off">
+          <span class="add-plus-icon" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          </span>
+          <input type="text" class="add-task-input" id="todayInput" placeholder="Add a new task..." aria-label="Add a new task" />
+          <span class="select-wrap today-select-wrap">
+            <select class="add-cat-select" id="todayCategory" aria-label="Task category">
+              <option value="Project">Project</option>
+              <option value="Learning">Learning</option>
+              <option value="Startup">Startup</option>
+              <option value="Personal">Personal</option>
+            </select>
+          </span>
+          <button type="submit" class="submit-arrow-btn" aria-label="Add task" title="Add task">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+          </button>
+        </form>
 
-            <!-- COLUMN 2: "Tasks" (Main Content) -->
-            <main class="lg:col-span-2 space-y-6">
-                <form id="add-task-form" class="card-panel rounded-xl p-4 flex flex-wrap gap-2 items-center">
-                    <i data-lucide="plus" class="text-zinc-400 dark:text-zinc-500"></i>
-                    <input type="text" id="task-input" placeholder="Add a new task..." class="grow bg-transparent border-0 focus:ring-0 focus:outline-none placeholder-zinc-500 dark:placeholder-zinc-400" required>
-                    <div id="custom-category-dropdown" class="relative">
-                        <button type="button" id="category-dropdown-btn" data-value="personal" class="flex items-center justify-between bg-gray-100 dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-full py-1 px-3 focus:ring-2 focus:ring-purple-500 focus:outline-none transition-shadow text-sm">
-                            <span id="selected-category-text" class="font-medium">Personal</span>
-                            <i data-lucide="chevron-down" class="w-4 h-4 ml-1 text-gray-400"></i>
-                        </button>
-                        <div id="category-options" class="absolute z-10 w-32 mt-2 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg hidden">
-                            <ul class="py-1 text-sm">
-                                <li class="px-3 py-2 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer" data-value="personal">Personal</li>
-                                <li class="px-3 py-2 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer" data-value="startup">Startup</li>
-                                <li class="px-3 py-2 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer" data-value="learning">Learning</li>
-                                <li class="px-3 py-2 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer" data-value="Project">Project</li>
-                            </ul>
-                        </div>
-                    </div>
-                    <button type="submit" class="bg-primary-500 text-white font-semibold p-2 rounded-full hover:bg-primary-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 dark:focus:ring-offset-zinc-900 transition-all duration-200 hover:scale-105 active:scale-95 flex items-center justify-center">
-                        <i data-lucide="arrow-up" class="w-5 h-5"></i>
-                    </button>
-                </form>
+        <section class="card panel" aria-label="Today's Tasks">
+          <div class="panel-header">
+            <h2 class="panel-title">Today's Tasks</h2>
+            <div class="filter-pills" role="tablist" aria-label="Filter today's tasks">
+              <button type="button" class="filter-pill active" data-today-filter="all">All</button>
+              <button type="button" class="filter-pill" data-today-filter="pending">Pending</button>
+              <button type="button" class="filter-pill" data-today-filter="completed">Completed</button>
+            </div>
+          </div>
 
-                <div class="card-panel rounded-xl p-4 sm:p-6">
-                    <div class="flex items-center justify-between mb-4 border-b border-zinc-200 dark:border-zinc-700 pb-3">
-                        <h2 class="text-lg font-semibold">Today's Tasks</h2>
-                        <div class="flex space-x-1"><button data-filter="all" class="filter-btn text-sm font-medium px-3 py-1 rounded-full bg-primary-500 text-white">All</button><button data-filter="pending" class="filter-btn text-sm font-medium px-3 py-1 rounded-full hover:bg-zinc-200 dark:hover:bg-zinc-700">Pending</button><button data-filter="completed" class="filter-btn text-sm font-medium px-3 py-1 rounded-full hover:bg-zinc-200 dark:hover:bg-zinc-700">Completed</button></div>
-                    </div>
-                    <ul id="task-list" class="space-y-3 pr-2"></ul>
-                    <div id="empty-state" class="text-center text-zinc-500 dark:text-zinc-400 py-8 hidden flex-col items-center justify-center">
-                        <div id="empty-start-message"><i data-lucide="clipboard-list" class="w-16 h-16 text-zinc-400 dark:text-zinc-500 mb-4 mx-auto"></i><p class="font-medium">Your task list is empty.</p><p class="text-sm">Add a new one to get started.</p></div>
-                        <div id="empty-celebrate-message" class="hidden"><i data-lucide="party-popper" class="w-16 h-16 text-green-500 mb-4 mx-auto"></i><p class="font-medium text-lg">All done for today!</p><p class="text-sm">Amazing work. Time to relax!</p></div>
-                    </div>
-                    <div id="bulk-actions" class="mt-4 pt-4 border-t border-zinc-200 dark:border-zinc-700 flex justify-end space-x-2"><button id="delete-completed-btn" class="text-xs text-yellow-600 hover:text-yellow-800 dark:hover:text-yellow-400 font-medium py-1 px-2 rounded-full hover:bg-yellow-500/20">Delete Completed</button><button id="delete-pending-btn" class="text-xs text-yellow-600 hover:text-yellow-800 dark:hover:text-yellow-400 font-medium py-1 px-2 rounded-full hover:bg-yellow-500/20">Delete Pending</button><button id="delete-all-btn" class="text-xs text-red-500 hover:text-red-700 dark:hover:text-red-400 font-medium py-1 px-2 rounded-full hover:bg-red-500/20">Delete All</button></div>
-                </div>
-            </main>
+          <ul class="task-list" id="todayList"></ul>
 
-            <!-- COLUMN 3: "DATA" -->
-            <aside class="lg:col-span-1 space-y-6">
-                <!-- Lifetime Stats -->
-                <div class="card-panel rounded-xl p-4 sm:p-6 text-center">
-                     <div class="flex items-center justify-center gap-2 mb-2">
-                        <i data-lucide="award" class="w-5 h-5 text-green-500"></i>
-                        <h2 class="text-lg font-semibold">Lifetime Achievements</h2>
-                     </div>
-                     <p class="text-sm text-zinc-500 dark:text-zinc-400">Total Tasks Conquered</p>
-                     <p id="lifetime-completed-tasks" class="text-3xl font-bold text-green-600 dark:text-green-400 mt-1">0</p>
-                </div>
+          <div class="bulk-footer">
+            <button type="button" class="bulk-btn bulk-amber" id="deleteCompletedBtn">Delete Completed</button>
+            <button type="button" class="bulk-btn bulk-amber" id="deletePendingBtn">Delete Pending</button>
+            <button type="button" class="bulk-btn bulk-danger" id="deleteAllBtn">Delete All</button>
+          </div>
+        </section>
+      </div>
 
-                <div class="card-panel rounded-xl p-4 sm:p-6">
-                     <div class="flex items-center gap-2 mb-3 border-b border-zinc-200 dark:border-zinc-700 pb-2"><i data-lucide="notebook-pen" class="w-5 h-5"></i><h2 class="text-lg font-semibold">Scratchpad</h2></div>
-                     <textarea id="notes" placeholder="Jot down your thoughts, ideas, or reminders..." class="w-full h-96 bg-transparent border-0 rounded-md p-0 focus:ring-0 focus:outline-none resize-none placeholder-zinc-500 dark:placeholder-zinc-400"></textarea>
-                     <div id="notes-saved-indicator" class="text-xs text-right text-zinc-500 dark:text-zinc-400 mt-1 h-4 transition-opacity opacity-0">Saved</div>
-                </div>
-            </aside>
+      <div class="col-stack">
+        <section class="card panel" aria-label="Daily Routine">
+          <div class="panel-header">
+            <h2 class="panel-title">Daily Routine</h2>
+            <button type="button" class="reset-icon-btn" id="resetHabitsBtn" title="Reset today's routine" aria-label="Reset today's routine">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/>
+                <path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>
+              </svg>
+            </button>
+          </div>
 
-        </div>
-    </div>
+          <ul class="habit-list" id="habitList"></ul>
 
-    <script type="module" src="/scripts/app.js"></script>
+          <form class="habit-add-form" id="habitAddForm" autocomplete="off">
+            <input type="text" class="pill-input" id="habitInput" placeholder="Add a new daily habit..." aria-label="Add a new daily habit" />
+            <button type="submit" class="circle-add-charcoal" aria-label="Add habit" title="Add habit">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            </button>
+          </form>
+        </section>
+
+        <section class="card panel" aria-label="Scratchpad">
+          <div class="scratch-header">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+              <path d="M14 2v6h6"/>
+              <path d="M8 13h8M8 17h5"/>
+            </svg>
+            <h2 class="panel-title">Scratchpad</h2>
+          </div>
+          <textarea class="scratch-textarea" id="scratchpadInput" placeholder="Jot down your thoughts, ideas, or reminders..." aria-label="Scratchpad notes"></textarea>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite">
+    <span id="toastMsg"></span>
+    <button type="button" class="toast-undo" id="toastUndoBtn" style="display: none;">Undo</button>
+  </div>
+
+  <script type="module" src="/scripts/app.js"></script>
 </body>
 </html>
-
