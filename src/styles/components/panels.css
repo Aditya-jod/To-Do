@@ -14,7 +14,7 @@
   transition: border-color var(--transition), background var(--transition);
 }
 .pill-input::placeholder { color: var(--text-placeholder); }
-.pill-input:focus { border-color: var(--indigo); background: var(--surface); }
+.pill-input:focus { border-color: var(--input-border); background: var(--input-bg); }
 
 .lt-select-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 
@@ -52,7 +52,7 @@
   -webkit-appearance: none;
   padding-right: 28px;
 }
-.pill-select:focus { border-color: var(--indigo); }
+.pill-select:focus { border-color: var(--input-border); }
 
 .circle-add-indigo {
   width: 34px;
@@ -116,7 +116,7 @@
 }
 .today-select-wrap { display: inline-flex; }
 .today-select-wrap::after { right: 12px; }
-.add-cat-select:focus { border-color: var(--indigo); }
+.add-cat-select:focus { border-color: var(--input-border); }
 
 .submit-arrow-btn {
   width: 38px;
