@@ -19,30 +19,30 @@
 
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
-  function getShortDate(date = new Date()) {
+  const getShortDate = (date = new Date()) => {
     return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-  }
+  };
 
-  function getDateKey(date = new Date()) {
+  const getDateKey = (date = new Date()) => {
     const year = date.getFullYear();
     const month = String(date.getMonth() + 1).padStart(2, '0');
     const day = String(date.getDate()).padStart(2, '0');
     return `${year}-${month}-${day}`;
-  }
+  };
 
-  function getTomorrowDateKey() {
+  const getTomorrowDateKey = () => {
     const tomorrow = new Date();
     tomorrow.setHours(12, 0, 0, 0);
     tomorrow.setDate(tomorrow.getDate() + 1);
     return getDateKey(tomorrow);
-  }
+  };
 
-  function getDateFromKey(dateKey) {
+  const getDateFromKey = (dateKey) => {
     const [year, month, day] = dateKey.split('-').map(Number);
     return new Date(year, month - 1, day, 12, 0, 0, 0);
-  }
+  };
 
-  function getTaskUrgency(task) {
+  const getTaskUrgency = (task) => {
     if (task.done || !task.scheduledDate) return '';
 
     const todayKey = getDateKey();
@@ -62,17 +62,17 @@
     if (hour >= 21) return 'overdue-late';
     if (hour >= 18) return 'overdue-evening';
     return '';
-  }
+  };
 
-  function isVisibleToday(task) {
+  const isVisibleToday = (task) => {
     return !task.scheduledDate || task.scheduledDate <= getDateKey();
-  }
+  };
 
-  function isQ1Timeframe(tf) {
+  const isQ1Timeframe = (tf) => {
     return ['Q1 2027', 'Jan 2027', 'Feb 2027', 'Mar 2027'].includes(tf);
-  }
+  };
 
-  function defaultState() {
+  const defaultState = () => {
     const today = getShortDate();
     return {
       theme: 'light',
@@ -97,15 +97,15 @@
         { id: uid(), name: 'Exercise', done: false }
       ]
     };
-  }
+  };
 
-  let state = loadState();
+  let state;
   let todayFilter = 'all';
   let ltFilter = 'all';
   let toastTimer = null;
   let undoCallback = null;
 
-  function loadState() {
+  const loadState = () => {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return defaultState();
@@ -126,48 +126,46 @@
     } catch {
       return defaultState();
     }
-  }
+  };
 
-  function saveState() {
+  state = loadState();
+
+  const saveState = () => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch {
       /* ignore quota errors */
     }
-  }
+  };
 
-  function normalizeCategoryName(name) {
+  const normalizeCategoryName = (name) => {
     return name.trim().replace(/\s+/g, ' ');
-  }
+  };
 
-  function categoryKey(name) {
-    return name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'custom';
-  }
-
-  function getCategoryClass(category) {
+  const getCategoryClass = (category) => {
     const builtIn = ['Project', 'Learning', 'Startup', 'Personal'];
     return builtIn.includes(category) ? category : 'Custom';
-  }
+  };
 
-  function cloneSnap() {
+  const cloneSnap = () => {
     return JSON.parse(JSON.stringify({
       tasks: state.tasks,
       longTerm: state.longTerm,
       habits: state.habits,
       lifetimeConquered: state.lifetimeConquered
     }));
-  }
+  };
 
-  function restoreSnap(snap) {
+  const restoreSnap = (snap) => {
     state.tasks = snap.tasks;
     state.longTerm = snap.longTerm;
     state.habits = snap.habits;
     state.lifetimeConquered = snap.lifetimeConquered;
     saveState();
     renderAll();
-  }
+  };
 
-  function showToast(message, onUndo) {
+  const showToast = (message, onUndo) => {
     const toast = document.getElementById('toast');
     const msg = document.getElementById('toastMsg');
     const btn = document.getElementById('toastUndoBtn');
@@ -182,7 +180,7 @@
       toast.classList.remove('visible');
       undoCallback = null;
     }, 4000);
-  }
+  };
 
   document.getElementById('toastUndoBtn').addEventListener('click', () => {
     if (undoCallback) {
@@ -196,7 +194,7 @@
   const ringFill = document.getElementById('progressRingFill');
   ringFill.style.strokeDasharray = `${RING_CIRCUMFERENCE}`;
 
-  function renderHeaderAndStats() {
+  const renderHeaderAndStats = () => {
     const now = new Date();
     const hr = now.getHours();
     const greeting = hr < 12 ? 'Good morning!' : hr < 17 ? 'Good afternoon!' : 'Good evening!';
@@ -218,9 +216,9 @@
     document.getElementById('progressRingText').textContent = `${pct}%`;
     const offset = RING_CIRCUMFERENCE - (pct / 100) * RING_CIRCUMFERENCE;
     ringFill.style.strokeDashoffset = `${offset}`;
-  }
+  };
 
-  function applyTheme() {
+  const applyTheme = () => {
     document.documentElement.setAttribute('data-theme', state.theme);
     const icon = document.getElementById('themeIcon');
     if (state.theme === 'dark') {
@@ -228,7 +226,7 @@
     } else {
       icon.innerHTML = '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
     }
-  }
+  };
 
   document.getElementById('themeToggle').addEventListener('click', () => {
     state.theme = state.theme === 'dark' ? 'light' : 'dark';
@@ -236,11 +234,11 @@
     saveState();
   });
 
-  function renderQuote() {
+  const renderQuote = () => {
     const quote = QUOTES[state.quoteIndex % QUOTES.length];
     document.getElementById('inspQuoteText').textContent = quote.text;
     document.getElementById('inspAuthorText').textContent = `— ${quote.author}`;
-  }
+  };
 
   document.getElementById('inspirationCard').addEventListener('click', () => {
     state.quoteIndex = (state.quoteIndex + 1) % QUOTES.length;
@@ -248,7 +246,7 @@
     renderQuote();
   });
 
-  function startInlineEdit(element, initialValue, onSave) {
+  const startInlineEdit = (element, initialValue, onSave) => {
     const input = document.createElement('input');
     input.type = 'text';
     input.className = 'inline-edit';
@@ -258,7 +256,7 @@
     input.select();
 
     let finished = false;
-    const finish = save => {
+    const finish = (save) => {
       if (finished) return;
       finished = true;
       const next = input.value.trim();
@@ -270,7 +268,7 @@
       if (event.key === 'Enter') finish(true);
       if (event.key === 'Escape') finish(false);
     });
-  }
+  };
 
   document.getElementById('todayAddForm').addEventListener('submit', event => {
     event.preventDefault();
@@ -299,7 +297,7 @@
     });
   });
 
-  function renderTodayList() {
+  const renderTodayList = () => {
     const list = document.getElementById('todayList');
     list.innerHTML = '';
 
@@ -437,9 +435,9 @@
       li.append(checkbox, body, actions);
       list.appendChild(li);
     });
-  }
+  };
 
-  function setupDropdown(rootId, buttonId, labelId, menuId, getOptions, onSelect) {
+  const setupDropdown = (rootId, buttonId, labelId, menuId, getOptions, onSelect) => {
     const root = document.getElementById(rootId);
     const button = document.getElementById(buttonId);
     const label = document.getElementById(labelId);
@@ -489,7 +487,7 @@
 
     render();
     return { root, button, label, menu, render };
-  }
+  };
 
   const categoryOptions = () => state.categories
     .map(category => ({ value: category, label: category }))
@@ -534,7 +532,7 @@
   const categoryManagerList = document.getElementById('categoryManagerList');
   const categoryManagerInput = document.getElementById('categoryManagerInput');
 
-  function renderCategoryManager() {
+  const renderCategoryManager = () => {
     categoryManagerList.innerHTML = '';
 
     state.categories.forEach(category => {
@@ -585,19 +583,19 @@
       row.append(name, remove);
       categoryManagerList.appendChild(row);
     });
-  }
+  };
 
-  function openCategoryManager() {
+  const openCategoryManager = () => {
     renderCategoryManager();
     categoryManagerOverlay.classList.add('open');
     categoryManagerOverlay.setAttribute('aria-hidden', 'false');
     categoryManagerInput.focus();
-  }
+  };
 
-  function closeCategoryManager() {
+  const closeCategoryManager = () => {
     categoryManagerOverlay.classList.remove('open');
     categoryManagerOverlay.setAttribute('aria-hidden', 'true');
-  }
+  };
 
   document.getElementById('categoryManagerClose').addEventListener('click', closeCategoryManager);
   categoryManagerOverlay.addEventListener('click', event => {
@@ -623,7 +621,7 @@
     renderCategoryManager();
   });
 
-  function renderWrapUpList() {
+  const renderWrapUpList = () => {
     const list = document.getElementById('wrapUpList');
     list.innerHTML = '';
 
@@ -700,20 +698,20 @@
       row.append(title, actions);
       list.appendChild(row);
     });
-  }
+  };
 
   const wrapUpOverlay = document.getElementById('wrapUpOverlay');
 
-  function openWrapUp() {
+  const openWrapUp = () => {
     renderWrapUpList();
     wrapUpOverlay.classList.add('open');
     wrapUpOverlay.setAttribute('aria-hidden', 'false');
-  }
+  };
 
-  function closeWrapUp() {
+  const closeWrapUp = () => {
     wrapUpOverlay.classList.remove('open');
     wrapUpOverlay.setAttribute('aria-hidden', 'true');
-  }
+  };
 
   document.getElementById('wrapUpBtn').addEventListener('click', openWrapUp);
   document.getElementById('wrapUpClose').addEventListener('click', closeWrapUp);
@@ -776,7 +774,7 @@
     });
   });
 
-  function renderLongTermList() {
+  const renderLongTermList = () => {
     const list = document.getElementById('longTermList');
     list.innerHTML = '';
 
@@ -879,7 +877,7 @@
       li.append(checkbox, body, actions);
       list.appendChild(li);
     });
-  }
+  };
 
   document.getElementById('resetHabitsBtn').addEventListener('click', () => {
     const button = document.getElementById('resetHabitsBtn');
@@ -903,7 +901,7 @@
     renderHabits();
   });
 
-  function renderHabits() {
+  const renderHabits = () => {
     const list = document.getElementById('habitList');
     list.innerHTML = '';
 
@@ -947,7 +945,7 @@
       li.append(checkbox, label, deleteButton);
       list.appendChild(li);
     });
-  }
+  };
 
   const scratchpad = document.getElementById('scratchpadInput');
   scratchpad.value = state.scratchpad || '';
@@ -956,13 +954,13 @@
     saveState();
   });
 
-  function renderAll() {
+  const renderAll = () => {
     renderHeaderAndStats();
     renderQuote();
     renderTodayList();
     renderLongTermList();
     renderHabits();
-  }
+  };
 
   applyTheme();
   renderAll();
